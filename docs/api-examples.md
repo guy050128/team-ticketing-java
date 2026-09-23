@@ -10,7 +10,9 @@
 6. 指派成员：`PATCH /api/v1/projects/{projectId}/tickets/{ticketId}/assignee`，请求体 `{"assigneeId":2}`，实际 ID 以成员列表为准。传 `null` 可取消指派。被指派成员的 `GET /api/v1/notifications` 收件箱会有 `ASSIGNED` 通知。
 7. 状态流转：`PATCH /api/v1/projects/{projectId}/tickets/{ticketId}/status`，请求体 `{"status":"IN_PROGRESS"}`。成员会收到 `STATUS_CHANGED` 通知。用 `PATCH /api/v1/notifications/{id}/read` 标记已读。
 8. 查询：`GET /api/v1/projects/{projectId}/tickets?page=0&size=20&status=IN_PROGRESS`、`GET /api/v1/projects/{projectId}/tickets/{ticketId}`、`GET /api/v1/projects/{projectId}/tickets/{ticketId}/events`、`GET /api/v1/projects/{projectId}/stats`。
+9. 项目完整操作：`GET /api/v1/teams/{teamId}/projects/{projectId}` 查询详情；`PUT` 同一路径并提交 `{"name":"新名称","description":"新描述"}` 编辑；`DELETE` 同一路径删除项目及其全部工单、通知和操作记录。
+10. 删除工单：`DELETE /api/v1/projects/{projectId}/tickets/{ticketId}`，成功返回 204，相关通知和操作记录一起删除。
 
 状态规则：`OPEN` 可到 `IN_PROGRESS`、`CANCELLED`；`IN_PROGRESS` 可到 `OPEN`、`BLOCKED`、`DONE`、`CANCELLED`；`BLOCKED` 可到 `IN_PROGRESS`、`CANCELLED`。`DONE` 和 `CANCELLED` 是终态。重复提交当前状态不会新增审计或通知。逾期统计只计有截止时间、当前时间已超过截止时间且尚未处于终态的工单。
 
-权限规则：只有团队 OWNER/ADMIN 可管理成员和创建项目；团队成员可查看项目、工单、统计并操作工单。通知只允许接收人读取和标记已读。非法状态迁移返回 409，非法分页参数返回 400，无权查看的团队资源返回 404。
+权限规则：只有团队 OWNER/ADMIN 可管理成员以及创建、编辑、删除项目；团队成员可查看项目、工单、统计并操作工单。通知只允许接收人读取和标记已读。非法状态迁移返回 409，非法分页参数返回 400，无权查看的团队资源返回 404。

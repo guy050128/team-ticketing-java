@@ -36,8 +36,9 @@ docker compose up --build -d
 - `DELETE /api/v1/teams/{teamId}/members/{userId}`：OWNER/ADMIN 移除普通成员或管理员。
 - `POST /api/v1/teams/{teamId}/projects`：团队 OWNER/ADMIN 创建项目。
 - `GET /api/v1/teams/{teamId}/projects`：列出团队项目。
+- `GET|PUT|DELETE /api/v1/teams/{teamId}/projects/{projectId}`：查看、编辑或删除项目；编辑和删除仅限 OWNER/ADMIN，删除会清理项目内工单、通知和操作记录。
 - `GET|POST /api/v1/projects/{projectId}/tickets`：分页查询或创建工单。
-- `GET|PUT /api/v1/projects/{projectId}/tickets/{ticketId}`：查看或编辑工单字段。
+- `GET|PUT|DELETE /api/v1/projects/{projectId}/tickets/{ticketId}`：查看、编辑或删除工单；删除会清理对应通知和操作记录。
 - `PATCH /api/v1/projects/{projectId}/tickets/{ticketId}/status`：状态流转。
 - `PATCH /api/v1/projects/{projectId}/tickets/{ticketId}/assignee`：指派/取消指派。
 - `GET /api/v1/projects/{projectId}/tickets/{ticketId}/events`：审计历史。
@@ -46,7 +47,7 @@ docker compose up --build -d
 
 除注册登录和健康检查外，API 需携带 `Authorization: Bearer <accessToken>`。
 
-注册后先创建项目，再创建工单。团队成员只能通过管理员接口加入，且目标邮箱必须已注册。状态流转规则见 [接口示例](docs/api-examples.md)。工单详情编辑使用 `PUT` 提交完整字段；截止时间使用 UTC ISO 8601 格式。并发更新检测到版本冲突时返回 HTTP 409。
+注册后先创建项目，再创建工单。团队成员只能通过管理员接口加入，且目标邮箱必须已注册。状态流转规则见 [接口示例](docs/api-examples.md)。项目和工单都支持新增、查询、编辑、删除；界面会在删除前显示确认框。工单详情编辑使用 `PUT` 提交完整字段；截止时间使用 UTC ISO 8601 格式。并发更新检测到版本冲突时返回 HTTP 409。
 
 ## 阿里云部署
 

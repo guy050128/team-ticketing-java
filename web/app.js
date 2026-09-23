@@ -54,6 +54,14 @@ async function loadProjects() {
   if (!state.projects.some(project => project.id === state.projectId)) state.projectId = state.projects[0]?.id ?? null;
   $('#project-select').innerHTML = state.projects.length ? state.projects.map(project => `<option value="${Number(project.id)}">${escapeHtml(project.name)}</option>`).join('') : '<option value="">暂无项目</option>';
   if (state.projectId) $('#project-select').value = state.projectId;
+  updateProjectActions();
+}
+function updateProjectActions() {
+  const role = state.teams.find(team => team.id === state.teamId)?.role;
+  const canManage = role === 'OWNER' || role === 'ADMIN';
+  $('#new-project').classList.toggle('hidden', !canManage);
+  $('#edit-project').classList.toggle('hidden', !canManage || !state.projectId);
+  $('#delete-project').classList.toggle('hidden', !canManage || !state.projectId);
 }
 async function loadNotificationsCount() { try { const inbox = await api('GET', '/notifications?page=0&size=1'); $('#nav-unread').textContent = inbox.unread; $('#nav-unread').classList.toggle('hidden', !inbox.unread); } catch { /* inbox can be refreshed from its page */ } }
 function setView(view) { state.view = view; state.page = 0; $('.sidebar').classList.remove('open'); renderView().catch(handleError); }
@@ -68,7 +76,7 @@ function ticketTable(items) {
 function bars(counts, labels, total) { return Object.entries(labels).map(([key, label]) => `<div class="bar-row"><span>${escapeHtml(label)}</span><div class="bar-track"><div class="bar-fill" style="width:${total ? Math.min(100, Number(counts[key] || 0) / total * 100) : 0}%"></div></div><b>${Number(counts[key] || 0)}</b></div>`).join(''); }
 async function renderOverview() {
   heading('工作概览', '掌握团队任务的最新状态。', state.projectId ? '＋ 新建工单' : null);
-  if (!state.projectId) { $('#page-content').innerHTML = `<div class="panel">${empty('还没有项目，点击上方按钮创建项目', '◫')}</div>`; return; }
+  if (!state.projectId) { $('#page-content').innerHTML = `<div class="panel">${empty('还没有项目，请由团队管理员创建', '◫')}</div>`; return; }
   const [stats, tickets] = await Promise.all([api('GET', `/projects/${state.projectId}/stats`), api('GET', `/projects/${state.projectId}/tickets?page=0&size=5`)]);
   const cards = [['工单总数', stats.total, '项目中的所有任务', '▤'], ['进行中', stats.byStatus.IN_PROGRESS, '正在推进的任务', '↗'], ['已完成', stats.byStatus.DONE, '已交付的任务', '✓'], ['已逾期', stats.overdue, '需要关注的任务', '!']];
   $('#page-content').innerHTML = `<div class="stats-grid">${cards.map(([label, value, hint, icon], index) => `<div class="stat-card ${index === 3 ? 'warning' : ''}"><span class="stat-icon">${icon}</span><div class="label">${label}</div><div class="value">${Number(value)}</div><div class="hint">${hint}</div></div>`).join('')}</div><div class="panel"><div class="panel-head"><div><h3>最近工单</h3><p>项目中的最新任务</p></div><button id="see-all" class="text-button" type="button">查看全部 →</button></div>${ticketTable(tickets.items)}</div><div class="mini-grid"><div class="panel distribution"><h3>状态分布</h3>${bars(stats.byStatus, statusLabels, stats.total)}</div><div class="panel distribution"><h3>优先级分布</h3>${bars(stats.byPriority, priorityLabels, stats.total)}</div></div>`;
@@ -105,9 +113,24 @@ function ticketForm(ticket) {
     try { await api(edit ? 'PUT' : 'POST', `/projects/${state.projectId}/tickets${edit ? `/${ticket.id}` : ''}`, payload); closeModal(); toast(edit ? '工单已更新' : '工单已创建'); await renderView(); } catch (error) { handleError(error); }
   });
 }
-function projectForm() {
-  openModal('新建项目', `<form id="project-form" class="form-grid"><label>项目名称<input name="name" required maxlength="140" placeholder="例如：订单系统"></label><label>项目描述<textarea name="description" maxlength="1000" placeholder="这个项目要完成什么？"></textarea></label>${formButtons('创建项目')}</form>`);
-  $('#project-form').addEventListener('submit', async event => { event.preventDefault(); const data = new FormData(event.currentTarget); try { const project = await api('POST', `/teams/${state.teamId}/projects`, { name: data.get('name').trim(), description: data.get('description').trim() }); state.projectId = project.id; await loadProjects(); closeModal(); toast('项目已创建'); await renderView(); } catch (error) { handleError(error); } });
+function projectForm(project) {
+  const edit = Boolean(project);
+  openModal(edit ? '编辑项目' : '新建项目', `<form id="project-form" class="form-grid"><label>项目名称<input name="name" required maxlength="140" placeholder="例如：订单系统" value="${escapeHtml(project?.name || '')}"></label><label>项目描述<textarea name="description" maxlength="1000" placeholder="这个项目要完成什么？">${escapeHtml(project?.description || '')}</textarea></label>${formButtons(edit ? '保存修改' : '创建项目')}</form>`);
+  $('#project-form').addEventListener('submit', async event => {
+    event.preventDefault(); const data = new FormData(event.currentTarget);
+    try {
+      const result = await api(edit ? 'PUT' : 'POST', `/teams/${state.teamId}/projects${edit ? `/${project.id}` : ''}`, { name: data.get('name').trim(), description: data.get('description').trim() });
+      state.projectId = result.id; await loadProjects(); closeModal(); toast(edit ? '项目已更新' : '项目已创建'); await renderView();
+    } catch (error) { handleError(error); }
+  });
+}
+async function deleteProject() {
+  const project = state.projects.find(item => item.id === state.projectId);
+  if (!project || !window.confirm(`确定删除项目“${project.name}”吗？项目内的工单、通知和操作记录也会永久删除。`)) return;
+  try {
+    await api('DELETE', `/teams/${state.teamId}/projects/${project.id}`);
+    state.projectId = null; state.page = 0; await loadProjects(); await renderView(); await loadNotificationsCount(); toast('项目已删除');
+  } catch (error) { handleError(error); }
 }
 function memberForm() {
   openModal('添加团队成员', `<form id="member-form" class="form-grid"><label>已注册用户的邮箱<input name="email" type="email" required placeholder="member@example.com"></label><label>团队角色<select name="role"><option value="MEMBER">成员</option><option value="ADMIN">管理员</option></select></label>${formButtons('添加成员')}</form>`);
@@ -117,8 +140,12 @@ async function ticketDetail(id) {
   try {
     const ticket = await api('GET', `/projects/${state.projectId}/tickets/${id}`);
     const [events, members] = await Promise.all([api('GET', `/projects/${state.projectId}/tickets/${id}/events`), api('GET', `/teams/${state.teamId}/members`)]);
-    openModal(ticket.title, `<div class="detail-meta">${badge(ticket.status)}<span class="badge open">${escapeHtml(priorityLabels[ticket.priority])}优先级</span><span class="badge open">#${Number(ticket.id)}</span></div><div class="detail-description">${escapeHtml(ticket.description || '暂无描述')}</div><div class="form-grid"><div class="form-two"><label>负责人<select id="detail-assignee"><option value="">未指派</option>${members.map(member => `<option value="${Number(member.userId)}" ${ticket.assigneeId === member.userId ? 'selected' : ''}>${escapeHtml(member.displayName)}</option>`).join('')}</select></label><label>状态<select id="detail-status"><option value="${escapeHtml(ticket.status)}">${escapeHtml(statusLabels[ticket.status])}</option>${transitions[ticket.status].map(status => `<option value="${status}">${statusLabels[status]}</option>`).join('')}</select></label></div><div class="detail-actions"><button id="save-assignee" class="button button-outline" type="button">保存指派</button><button id="save-status" class="button button-outline" type="button">更新状态</button><button id="edit-ticket" class="button button-primary" type="button">编辑工单</button></div></div><div class="detail-section"><h4>截止时间</h4><div class="footer-note">${escapeHtml(dateText(ticket.dueAt))}</div></div><div class="detail-section"><h4>操作记录</h4>${events.map(item => `<div class="event-item"><strong>${escapeHtml(item.actorName)}</strong> · ${escapeHtml(item.type)} · ${escapeHtml(dateText(item.createdAt))}</div>`).join('')}</div>`);
+    openModal(ticket.title, `<div class="detail-meta">${badge(ticket.status)}<span class="badge open">${escapeHtml(priorityLabels[ticket.priority])}优先级</span><span class="badge open">#${Number(ticket.id)}</span></div><div class="detail-description">${escapeHtml(ticket.description || '暂无描述')}</div><div class="form-grid"><div class="form-two"><label>负责人<select id="detail-assignee"><option value="">未指派</option>${members.map(member => `<option value="${Number(member.userId)}" ${ticket.assigneeId === member.userId ? 'selected' : ''}>${escapeHtml(member.displayName)}</option>`).join('')}</select></label><label>状态<select id="detail-status"><option value="${escapeHtml(ticket.status)}">${escapeHtml(statusLabels[ticket.status])}</option>${transitions[ticket.status].map(status => `<option value="${status}">${statusLabels[status]}</option>`).join('')}</select></label></div><div class="detail-actions"><button id="save-assignee" class="button button-outline" type="button">保存指派</button><button id="save-status" class="button button-outline" type="button">更新状态</button><button id="edit-ticket" class="button button-primary" type="button">编辑工单</button><button id="delete-ticket" class="button button-danger" type="button">删除工单</button></div></div><div class="detail-section"><h4>截止时间</h4><div class="footer-note">${escapeHtml(dateText(ticket.dueAt))}</div></div><div class="detail-section"><h4>操作记录</h4>${events.map(item => `<div class="event-item"><strong>${escapeHtml(item.actorName)}</strong> · ${escapeHtml(item.type)} · ${escapeHtml(dateText(item.createdAt))}</div>`).join('')}</div>`);
     $('#edit-ticket').onclick = () => ticketForm(ticket);
+    $('#delete-ticket').onclick = async () => {
+      if (!window.confirm(`确定删除工单“${ticket.title}”吗？相关通知和操作记录也会永久删除。`)) return;
+      try { await api('DELETE', `/projects/${state.projectId}/tickets/${id}`); state.page = 0; closeModal(); await renderView(); await loadNotificationsCount(); toast('工单已删除'); } catch (error) { handleError(error); }
+    };
     $('#save-assignee').onclick = async () => { const value = $('#detail-assignee').value; try { await api('PATCH', `/projects/${state.projectId}/tickets/${id}/assignee`, { assigneeId: value ? Number(value) : null }); toast('指派已更新'); await ticketDetail(id); await renderView(); } catch (error) { handleError(error); } };
     $('#save-status').onclick = async () => { try { await api('PATCH', `/projects/${state.projectId}/tickets/${id}/status`, { status: $('#detail-status').value }); toast('状态已更新'); await ticketDetail(id); await renderView(); await loadNotificationsCount(); } catch (error) { handleError(error); } };
   } catch (error) { handleError(error); }
@@ -128,8 +155,10 @@ $('#login-tab').onclick = () => setAuthMode('login'); $('#register-tab').onclick
 $('#logout').onclick = () => logout(); $('#menu-button').onclick = () => $('.sidebar').classList.toggle('open');
 document.querySelectorAll('.nav-item').forEach(item => item.onclick = () => setView(item.dataset.view));
 $('#team-select').onchange = async event => { state.teamId = Number(event.target.value); state.projectId = null; try { await loadProjects(); await renderView(); } catch (error) { handleError(error); } };
-$('#project-select').onchange = event => { state.projectId = Number(event.target.value) || null; state.page = 0; renderView().catch(handleError); };
-$('#primary-action').onclick = () => state.view === 'members' ? memberForm() : ticketForm(); $('#new-project').onclick = projectForm;
+$('#project-select').onchange = event => { state.projectId = Number(event.target.value) || null; state.page = 0; updateProjectActions(); renderView().catch(handleError); };
+$('#primary-action').onclick = () => state.view === 'members' ? memberForm() : ticketForm(); $('#new-project').onclick = () => projectForm();
+$('#edit-project').onclick = () => { const project = state.projects.find(item => item.id === state.projectId); if (project) projectForm(project); };
+$('#delete-project').onclick = deleteProject;
 $('#refresh').onclick = async () => { try { await loadTeams(); await loadNotificationsCount(); await renderView(); toast('已刷新'); } catch (error) { handleError(error); } };
 $('#modal-close').onclick = closeModal; $('#modal-backdrop').onclick = event => { if (event.target.id === 'modal-backdrop') closeModal(); };
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });

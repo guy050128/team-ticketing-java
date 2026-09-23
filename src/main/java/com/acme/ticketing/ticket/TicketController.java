@@ -5,6 +5,7 @@ import com.acme.ticketing.auth.UserRepository;
 import com.acme.ticketing.notification.NotificationService;
 import com.acme.ticketing.project.Project;
 import com.acme.ticketing.project.ProjectRepository;
+import com.acme.ticketing.project.ProjectContentService;
 import com.acme.ticketing.team.TeamService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,6 +26,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,15 +47,18 @@ public class TicketController {
     private final UserRepository users;
     private final TeamService teams;
     private final NotificationService notifications;
+    private final ProjectContentService projectContent;
 
     public TicketController(ProjectRepository projects, TicketRepository tickets, TicketEventRepository events,
-                            UserRepository users, TeamService teams, NotificationService notifications) {
+                            UserRepository users, TeamService teams, NotificationService notifications,
+                            ProjectContentService projectContent) {
         this.projects = projects;
         this.tickets = tickets;
         this.events = events;
         this.users = users;
         this.teams = teams;
         this.notifications = notifications;
+        this.projectContent = projectContent;
     }
 
     public record CreateRequest(@NotBlank @Size(max = 200) String title,
@@ -124,6 +129,15 @@ public class TicketController {
                     String.join(",", changed)));
         }
         return view(ticket);
+    }
+
+    @DeleteMapping("/{ticketId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void delete(@PathVariable Long projectId, @PathVariable Long ticketId,
+                       @AuthenticationPrincipal Jwt jwt) {
+        ticket(projectId, ticketId, userId(jwt));
+        projectContent.deleteTicket(ticketId);
     }
 
     @PatchMapping("/{ticketId}/status")
