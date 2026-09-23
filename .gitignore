@@ -1,0 +1,9 @@
+/target/
+/.env
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.pem
+*.key
+backup-*.sql

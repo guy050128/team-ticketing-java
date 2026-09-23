@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fb">
+  <title>协作工单 · Team Ticketing</title>
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-brand"><span class="brand-mark">T</span><span>TEAM TICKETING</span></div>
+    <div class="auth-panel">
+      <div class="eyebrow">WORK BETTER, TOGETHER</div>
+      <h1>让每项任务，<br><em>都有清晰进展。</em></h1>
+      <p class="auth-intro">一个轻量的团队工单工作台。管理项目、分配任务、追踪进度，所有变化都有记录。</p>
+      <div class="auth-tabs" role="tablist"><button id="login-tab" class="active" type="button">登录</button><button id="register-tab" type="button">创建账号</button></div>
+      <form id="auth-form">
+        <label id="name-field" class="hidden">你的称呼<input id="display-name" type="text" maxlength="80" autocomplete="name" placeholder="例如：林同学"></label>
+        <label>邮箱<input id="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+        <label>密码<input id="password" type="password" minlength="10" autocomplete="current-password" placeholder="至少 10 位" required></label>
+        <button id="auth-submit" class="button button-primary full" type="submit">登录工作台 <span>↗</span></button>
+      </form>
+      <p class="auth-note">首次使用？创建账号后会自动获得一个个人团队。</p>
+    </div>
+    <div class="auth-deco" aria-hidden="true"><div class="deco-card one">01&nbsp; PLAN <span>项目计划</span></div><div class="deco-card two">02&nbsp; BUILD <span>工单协作</span></div><div class="deco-card three">03&nbsp; SHIP <span>持续交付</span></div></div>
+  </section>
+
+  <div id="workspace" class="workspace hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="brand-mark">T</span><span>Team Ticketing<small>协作工单</small></span></div>
+      <div class="sidebar-group-title">工作空间</div>
+      <label class="select-label">当前团队<select id="team-select" aria-label="当前团队"></select></label>
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-view="overview" type="button"><span>▦</span> 工作概览</button>
+        <button class="nav-item" data-view="tickets" type="button"><span>☷</span> 工单列表</button>
+        <button class="nav-item" data-view="notifications" type="button"><span>◉</span> 我的通知 <b id="nav-unread" class="unread hidden">0</b></button>
+        <button class="nav-item" data-view="members" type="button"><span>♧</span> 团队成员</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="sidebar-user"><span class="avatar">我</span><div><strong id="user-email">账户</strong><small>已登录</small></div></div><button id="logout" class="text-button" type="button">退出登录</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button id="menu-button" class="icon-button menu-button" type="button" aria-label="打开菜单">☰</button><span class="breadcrumb">工作空间 <span>/</span> <strong id="breadcrumb-current">工作概览</strong></span><div class="top-actions"><span class="server-pill"><i></i> 服务运行中</span><button id="refresh" class="icon-button" type="button" title="刷新">↻</button></div></header>
+      <div class="content">
+        <section class="page-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2 id="page-title">工作概览</h2><p id="page-subtitle">掌握团队任务的最新状态。</p></div><button id="primary-action" class="button button-primary" type="button">＋ 新建工单</button></section>
+        <div id="project-bar" class="project-bar"><div><small>当前项目</small><select id="project-select" aria-label="当前项目"></select></div><button id="new-project" class="button button-quiet" type="button">＋ 新建项目</button></div>
+        <div id="page-content"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><div class="eyebrow">TEAM TICKETING</div><h3 id="modal-title"></h3></div><button id="modal-close" class="icon-button" type="button" aria-label="关闭">×</button></div><div id="modal-body"></div></div></div>
+</body>
+</html>

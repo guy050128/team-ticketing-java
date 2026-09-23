@@ -1,0 +1,13 @@
+.git
+.env
+src
+.mvn
+mvnw
+pom.xml
+README.md
+target/*.original
+target/classes
+target/generated-sources
+target/maven-*
+target/surefire-reports
+target/test-classes
