@@ -1,0 +1,6 @@
+package com.acme.ticketing.service;
+
+public enum ServiceTicketStatus {
+    NEW, ACCEPTED, WAITING_ASSIGNMENT, ASSIGNED, IN_PROGRESS, WAITING_CUSTOMER,
+    WAITING_ACCEPTANCE, WAITING_RATING, CLOSED, CANCELLED
+}

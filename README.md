@@ -1,8 +1,8 @@
-# Team Ticketing
+# Java 工单与客户服务管理系统
 
-一个面向小团队的 Java 工单协作项目，采用 Java 17、Spring Boot 3、MySQL 和 JWT，配有静态前端工作台，可用 Docker Compose 部署后端。
+采用 Java 17、Spring Boot 3、Spring Security JWT、MySQL 和静态前端的工单项目。代码包含原团队协作工单和独立的四角色客服工单服务台。本地客服服务台使用 Java API 和本机 MySQL 持久化数据。
 
-**在线入口：** [https://47.93.85.86/ticketing/](https://47.93.85.86/ticketing/)（HTTPS，IP 地址证书自动续期）。打开后可创建账号，系统会自动建立个人团队。登录后可创建项目、工单并查看统计；团队协作需要将其他已注册用户添加到团队。
+原团队协作工单入口：[https://47.93.85.86/ticketing/](https://47.93.85.86/ticketing/)。本次客服服务台的本地版本没有部署到 ECS，请按下方说明在本机运行。
 
 ## 当前开发阶段
 
@@ -13,18 +13,29 @@
 5. **前端工作台与公网入口**：响应式页面支持注册登录、项目和工单管理、通知及统计；Nginx 在 HTTPS 下提供页面和 API 代理。
 6. **容器化与交付**：本机 Maven 构建、精简 Java 运行镜像、MySQL/App Compose 编排、环境变量配置和部署文档。
 
+客服管理系统的功能范围、接口和集成边界见 [实现说明](docs/service-platform.md)。通过本地 Java 服务打开 `http://localhost:8080/service-demo.html`，使用四种真实角色账号体验工单全流程。
+
 ## 本地启动
 
-需要 Docker Compose。先复制 `.env.example` 为 `.env` 并替换所有密码，在本目录先本机构建，再启动容器：
+客服服务台本地运行需要 Java 17 和 MySQL 8。仓库脚本会在项目自己的 `.local-data/mysql/` 目录初始化 MySQL，监听 `127.0.0.1:3307`，只使用独立的 `ticketing_local` 数据库；不会连接 ECS 或复用其他 MySQL 数据目录。首次启动会创建 `.env.local` 并填充本地示例数据。
 
 ```sh
-./mvnw -B package
-docker compose up --build -d
+./scripts/run-local.sh
 ```
 
-服务地址：`http://localhost:18080`；健康检查：`GET /actuator/health`。首次启动 Flyway 会自动创建表。
+浏览器打开 `http://localhost:8080/service-demo.html`；健康检查为 `http://localhost:8080/actuator/health`。运行终端按 Ctrl+C 可停止 Java；再运行 `./scripts/stop-local.sh` 停止项目专用 MySQL。数据库文件仍保存在 `.local-data/mysql/`，重复启动时保留数据。
 
-也可以在本机安装 MySQL 8 后通过 `./mvnw spring-boot:run` 启动；首次运行 Wrapper 需要联网下载 Maven。
+本机示例账号（也可在登录页点快捷登录）：
+
+| 角色 | 邮箱 | 密码 |
+| --- | --- | --- |
+| 客户 | `customer@local.test` | `CustomerLocal2026!` |
+| 客服 | `support@local.test` | `SupportLocal2026!` |
+| 工作人员 | `worker@local.test` | `WorkerLocal2026!` |
+| 第二位工作人员 | `worker2@local.test` | `Worker2Local2026!` |
+| 管理员 | `admin@local.test` | `AdminLocal2026!` |
+
+这些密码仅供本机演示。若 MySQL 8 未安装在常见位置，可通过 `MYSQLD_BIN` 环境变量指定 `mysqld` 路径。Maven Wrapper 首次运行可能需要联网下载 Maven 及项目依赖。
 
 ## API 概览
 
@@ -51,7 +62,9 @@ docker compose up --build -d
 
 ## 阿里云部署
 
-当前 ECS 的后端位于 `/opt/team-ticketing`，前端静态文件位于 `/var/www/ticketing`。镜像构建只复制本机预编译 JAR，不在小规格 ECS 上下载 Maven 依赖。API 继续只绑定 `127.0.0.1:18080`，公网请求经 Nginx 的 `/ticketing/api/` 转发。Compose 将应用和 MySQL 各限制为 384MB，并限制 Java 堆、Tomcat 线程和数据库缓冲池。
+下方为原团队协作工单应用的现有 ECS 部署信息。本次加入的客服服务台仅在本地运行，未上传或更改服务器。
+
+原 ECS 后端位于 `/opt/team-ticketing`，前端静态文件位于 `/var/www/ticketing`。镜像构建只复制本机预编译 JAR，不在小规格 ECS 上下载 Maven 依赖。API 继续只绑定 `127.0.0.1:18080`，公网请求经 Nginx 的 `/ticketing/api/` 转发。Compose 将应用和 MySQL 各限制为 384MB，并限制 Java 堆、Tomcat 线程和数据库缓冲池。
 
 公网入口沿用原有 Nginx 的 80 端口配置，仅增加 `/ticketing/` 的 HTTPS 跳转及证书校验路径；443 端口有独立配置，避免改动现有照片墙等站点。相关配置位于 [`deploy/`](deploy/)。因当前没有域名，使用 Let’s Encrypt 短期 IP 地址证书，`certbot-ticketing.timer` 每天检查两次，续期后重载 Nginx。首次证书签发和续期演练均已通过。数据库不映射公网端口；部署前的备份保存在服务器 `/opt/team-ticketing/backup-before-v2-20260923.sql`。该方案是单机部署，不提供高可用能力。
 
@@ -62,3 +75,4 @@ docker compose up --build -d
 - 通知持久化在 MySQL 中，不增加 Redis 或消息队列，以适应小规格 ECS。
 - 当前测试覆盖状态规则、工单字段更新、通知接收人和统计聚合；尚未配置 CI/CD、OpenAPI 文档或邮件邀请。
 - 公网入口已提供 HTTPS；没有自有域名，当前以服务器 IP 访问。未来绑定域名时可换成长周期域名证书并调整 Nginx `server_name`。
+- 新客服业务后端和独立角色演示页已在本工作区实现，但尚未发布到 ECS。生产短信、邮件、电话线路和附件存储需要外部服务账号；当前页面明确显示未配置，不会模拟真实投递。

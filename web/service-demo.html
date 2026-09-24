@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>工单客服管理系统 · 本地版</title>
+  <link rel="stylesheet" href="service-demo.css">
+</head>
+<body>
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-panel">
+      <a class="brand auth-brand" href="/service-demo.html"><span class="brand-mark">工</span><span><b>工单服务台</b><small>LOCAL SERVICE DESK</small></span></a>
+      <div class="eyebrow">LOCAL DEVELOPMENT</div>
+      <h1>让每张工单，<br><em>都有清晰进展。</em></h1>
+      <p class="auth-intro">登录后可按客户、客服、工作人员或管理员身份体验完整工单流程。数据保存在本机 MySQL。</p>
+      <form id="login-form" class="login-form">
+        <div class="form-field"><label for="login-email">邮箱</label><input id="login-email" type="email" autocomplete="username" required></div>
+        <div class="form-field"><label for="login-password">密码</label><input id="login-password" type="password" autocomplete="current-password" required></div>
+        <p class="login-error" id="login-error" role="alert"></p>
+        <button class="button primary login-button" type="submit">登录工单系统 <span>↗</span></button>
+      </form>
+      <div class="demo-logins">
+        <b>选择本地示例账号</b>
+        <div class="demo-login-grid">
+          <button type="button" data-demo="customer">客户 · 林女士</button>
+          <button type="button" data-demo="support">客服 · 周晓 KF0001</button>
+          <button type="button" data-demo="worker">工作人员 · 陈远 GZ0001</button>
+          <button type="button" data-demo="admin">管理员</button>
+        </div>
+      </div>
+      <p class="auth-footnote">示例账号仅用于本机开发，详见 README。</p>
+    </div>
+    <div class="auth-decoration" aria-hidden="true"><div>01 <span>提交工单</span></div><div>02 <span>人工派单</span></div><div>03 <span>处理与评价</span></div></div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/service-demo.html"><span class="brand-mark">工</span><span><b>工单服务台</b><small>Service Desk</small></span></a>
+      <div class="demo-tag"><i></i>本地运行 · MySQL 数据</div>
+      <div class="nav-caption">工作空间</div>
+      <nav id="navigation" aria-label="主导航"></nav>
+      <div class="sidebar-bottom"><div class="help-icon">?</div><div><b>本地演示</b><small>API 与数据保存在本机</small></div><span>›</span></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div class="crumb"><span>工作台</span><b>/</b><strong id="page-title">服务概览</strong></div>
+        <div class="top-actions">
+          <span class="environment" id="connection-status"><i></i>本机服务 · 消息连接中</span>
+          <button class="icon-button" id="refresh-button" title="刷新数据" aria-label="刷新数据">↻</button>
+          <button class="icon-button" id="notifications-button" aria-label="通知">♧<span class="notification-dot" id="notification-dot" hidden></span></button>
+          <div class="user-chip"><div class="avatar" id="avatar">?</div><div><b id="user-name">账户</b><small id="user-code"></small></div><button class="button small" id="logout-button" type="button">退出</button></div>
+        </div>
+      </header>
+      <section class="page-content" id="page-content" aria-live="polite"></section>
+      <footer class="footer-note">工单客服管理系统 · 本地开发版 <span>操作数据保存在项目 MySQL 数据目录</span></footer>
+    </main>
+  </div>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  <div class="modal-backdrop" id="modal-backdrop" hidden><section class="modal" id="modal" role="dialog" aria-modal="true"></section></div>
+  <script src="service-demo.js" defer></script>
+</body>
+</html>
