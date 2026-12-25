@@ -1,0 +1,35 @@
+name: Java Actions smoke test
+on:
+  push:
+    branches:
+      - 'dot/actions-smoke-20261225'
+    paths:
+      - '.github/workflows/actions-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Show runner and tool versions
+        run: |
+          uname -srm
+          nproc
+          java -version
+          mvn -version
+      - name: Compile and package without running database-dependent tests
+        run: mvn -B -ntp -DskipTests package
+      - name: Verify JAR was produced
+        run: |
+          test -s target/team-ticketing-0.1.0.jar
+          ls -lh target/team-ticketing-0.1.0.jar
